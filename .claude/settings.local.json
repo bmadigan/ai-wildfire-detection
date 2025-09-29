@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Users/brad/Dropbox/Code/WildFire-Alert-System/docs/**)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

@@ -1,0 +1,625 @@
+# Laravel Coding Standards with React + Inertia.js + shadcn-ui
+
+## PHP Standards
+- When creating new PHP files, **always** add the `<?php` to the top of the file
+- Use PHP v8.4 features
+- Follow `pint.json` coding rules
+- Enforce strict types and array shapes via PHPStan
+- Use strict typing: `declare(strict_types=1)` but **NEVER** on `.blade.php` files. Only `.php`
+- Follow PSR-12 coding standards
+- Use descriptive variable and method names
+- Use Laravel's built-in features and helpers when possible
+- All Models must use `Model::unguard()` instead of `$fillable`
+
+### Error Handling & Logging
+- Use Laravel's exception handling and logging features
+- Create custom exceptions when necessary
+- Use try-catch blocks for expected exceptions
+- Implement proper error handling and logging
+
+### Database & Performance
+- Implement proper database migrations and seeders
+- **Must use SQLite best practices**
+- Use proper indexing for frequently queried columns
+- Utilize Laravel's caching mechanisms for improved performance
+- All database changes must be version-controlled through migrations
+
+## HTTP Request Standards
+
+### POST / PATCH / PUT / DELETE Requests
+- **MUST** use a dedicated `FormRequest` class for validation
+- **DO NOT** validate inside controllers or action classes
+
+Example:
+```php
+public function store(CreateAssetRequest $request)
+{
+    CreateAsset::run($request->validated());
+}
+```
+
+### GET Requests (Inertia)
+- **MUST** use Inertia::render() to return data to React components
+- **MAY** use Laravel Resource or ResourceCollection for complex transformations
+- Pass data directly to Inertia when simple transformation is sufficient
+
+Example:
+```php
+public function index()
+{
+    return Inertia::render('Assets/Index', [
+        'assets' => Asset::query()
+            ->where('active', true)
+            ->get()
+    ]);
+}
+```
+
+## Routing Standards
+
+### Controller-Based Routing with Inertia (Required)
+- **MUST** use controller-based routing for all Inertia pages
+- **MUST** return `Inertia::render()` from controller methods
+- **USE** Wayfinder for type-safe routing between Laravel and React
+
+Example:
+```php
+// routes/web.php
+use App\Http\Controllers\AssetController;
+
+Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
+Route::get('/assets/create', [AssetController::class, 'create'])->name('assets.create');
+Route::get('/assets/{asset}', [AssetController::class, 'show'])->name('assets.show');
+Route::post('/assets', [AssetController::class, 'store'])->name('assets.store');
+```
+
+```php
+// app/Http/Controllers/AssetController.php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Assets\CreateAsset;
+use App\Http\Requests\CreateAssetRequest;
+use App\Models\Asset;
+use Inertia\Inertia;
+
+class AssetController extends Controller
+{
+    public function index()
+    {
+        return Inertia::render('Assets/Index', [
+            'assets' => Asset::all()
+        ]);
+    }
+
+    public function create()
+    {
+        return Inertia::render('Assets/Create');
+    }
+
+    public function show(Asset $asset)
+    {
+        return Inertia::render('Assets/Show', [
+            'asset' => $asset
+        ]);
+    }
+
+    public function store(CreateAssetRequest $request)
+    {
+        $asset = CreateAsset::run($request->validated());
+
+        return redirect()->route('assets.show', $asset)
+            ->with('success', 'Asset created successfully.');
+    }
+}
+```
+
+## Directory and Structure Standards
+
+### Actions
+- All business logic MUST be encapsulated in `app/Actions`
+- Actions MUST use the `run()` static method convention
+- DO NOT perform business logic in controllers or routes
+
+Example:
+```php
+namespace App\Actions\Assets;
+
+use App\Models\Asset;
+
+class CreateAsset
+{
+    public static function run(array $data): Asset
+    {
+        return Asset::create($data);
+    }
+}
+```
+
+### Naming Conventions
+- FormRequest classes: Use verb-object style (e.g., `CreateAssetRequest`, `UpdateAlertRequest`)
+- Action classes: Place under relevant domains (e.g., `App/Actions/Assets/CreateAsset.php`)
+- Resources: Match model name when used (e.g., `AssetResource`, `AlertResource`)
+
+### Project Structure
+```
+app/
+├── Actions/
+│   ├── Assets/
+│   │   ├── CreateAsset.php
+│   │   └── UpdateAsset.php
+│   ├── Alerts/
+│   │   └── GenerateAlert.php
+│   └── Events/
+│       ├── IngestCsv.php
+│       └── NormalizeEvent.php
+├── Http/
+│   ├── Controllers/
+│   │   ├── AssetController.php
+│   │   ├── AlertController.php
+│   │   └── EventController.php
+│   └── Requests/
+│       ├── CreateAssetRequest.php
+│       └── UpdateAssetRequest.php
+└── Models/
+    ├── Asset.php
+    ├── Alert.php
+    └── Event.php
+
+resources/
+└── js/
+    ├── Pages/
+    │   ├── Assets/
+    │   │   ├── Index.tsx
+    │   │   ├── Create.tsx
+    │   │   └── Show.tsx
+    │   ├── Alerts/
+    │   │   └── Index.tsx
+    │   └── Dashboard.tsx
+    └── Components/
+        ├── ui/  (shadcn-ui components)
+        ├── AssetCard.tsx
+        └── AlertTable.tsx
+```
+
+## Inertia.js and Frontend Standards
+
+### Inertia.js Setup
+- Use Inertia v2 features (deferred props, polling, prefetching, infinite scroll)
+- Keep server as single source of truth
+- Use `useForm` helper for forms
+- Use `router.visit()` or `<Link>` for navigation
+
+### React + TypeScript Standards
+- Use TypeScript for all React components
+- Use functional components with hooks
+- Use proper type definitions for props
+- Follow React 19 best practices
+- Use Wayfinder for type-safe routing
+
+Example React Component:
+```tsx
+// resources/js/Pages/Assets/Index.tsx
+import { Head, Link } from '@inertiajs/react'
+import { Asset } from '@/types'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+
+interface Props {
+  assets: Asset[]
+}
+
+export default function Index({ assets }: Props) {
+  return (
+    <>
+      <Head title="Assets" />
+
+      <div className="container mx-auto py-6">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">Assets</h1>
+          <Link href={route('assets.create')}>
+            <Button>Create Asset</Button>
+          </Link>
+        </div>
+
+        <div className="grid gap-4">
+          {assets.map(asset => (
+            <Card key={asset.id} className="p-4">
+              <h3 className="font-semibold">{asset.name}</h3>
+              <p className="text-sm text-muted-foreground">
+                {asset.lat}, {asset.lon}
+              </p>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </>
+  )
+}
+```
+
+### shadcn-ui Component Usage
+- **Layout & Structure**
+  - Use `Card` for content sections
+  - Use `Separator` for visual dividers
+  - Use `Sheet` for slide-over panels
+  - Use `Dialog` for modals
+
+- **Typography & Text**
+  - Use proper heading tags with Tailwind typography classes
+  - Use `Badge` for status indicators
+  - Use `Label` for form labels
+
+- **Navigation & Interaction**
+  - Use `Button` for actions
+  - Use `DropdownMenu` for menu options
+  - Use `Tabs` for content organization
+  - Use `Accordion` for collapsible content
+
+- **Forms & Input**
+  - Use `Input` for text fields
+  - Use `Textarea` for multi-line input
+  - Use `Select` for dropdowns
+  - Use `Checkbox` and `RadioGroup` for selections
+  - Use `Switch` for toggles
+  - Use `Form` with react-hook-form integration
+
+- **Data Display**
+  - Use `Table` for data grids
+  - Use `DataTable` for advanced tables with sorting/filtering
+  - Use custom components for charts (via Recharts or similar)
+
+- **Feedback & Alerts**
+  - Use `Dialog` for modals
+  - Use `Toast` for notifications
+  - Use `Alert` for important messages
+  - Use `Tooltip` for contextual help
+
+- **Best Practices**
+  - Install components via CLI: `npx shadcn-ui@latest add button`
+  - Customize theme in `tailwind.config.js`
+  - Use Tailwind classes for styling
+  - Keep components composable
+  - Follow shadcn-ui's composition principles
+
+Example Form with shadcn-ui:
+```tsx
+// resources/js/Pages/Assets/Create.tsx
+import { useForm } from '@inertiajs/react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+
+export default function Create() {
+  const { data, setData, post, processing, errors } = useForm({
+    name: '',
+    lat: '',
+    lon: '',
+    radius_km_default: 50,
+  })
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    post(route('assets.store'))
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Create Asset</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={submit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="name">Name</Label>
+            <Input
+              id="name"
+              value={data.name}
+              onChange={e => setData('name', e.target.value)}
+            />
+            {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="lat">Latitude</Label>
+              <Input
+                id="lat"
+                type="number"
+                step="any"
+                value={data.lat}
+                onChange={e => setData('lat', e.target.value)}
+              />
+              {errors.lat && <p className="text-sm text-destructive">{errors.lat}</p>}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="lon">Longitude</Label>
+              <Input
+                id="lon"
+                type="number"
+                step="any"
+                value={data.lon}
+                onChange={e => setData('lon', e.target.value)}
+              />
+              {errors.lon && <p className="text-sm text-destructive">{errors.lon}</p>}
+            </div>
+          </div>
+
+          <Button type="submit" disabled={processing}>
+            Create Asset
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  )
+}
+```
+
+### Wayfinder for Type-Safe Routing
+- Use Wayfinder to generate TypeScript route helpers from Laravel routes
+- Provides autocomplete and type safety for route parameters
+- Run `php artisan wayfinder:generate` after route changes
+
+Example:
+```tsx
+import { route } from '@/wayfinder'
+
+// Type-safe navigation with autocomplete
+<Link href={route('assets.show', { asset: asset.id })}>
+  View Asset
+</Link>
+
+// Type-safe form submission
+post(route('assets.store'))
+```
+
+### Server Truth Rule
+- All frontend data must reference server-defined Eloquent Models
+- Field names should match backend (use camelCase in TypeScript, snake_case in PHP)
+- Server is the single source of truth for data schemas
+- Make schema changes server-side with proper migrations
+- Use TypeScript interfaces that match Laravel model structure
+
+### Inertia Form Helper
+- Always use `useForm` from @inertiajs/react for forms
+- Handles validation errors automatically
+- Provides processing state
+- Manages form data reactivity
+
+Example:
+```tsx
+const { data, setData, post, processing, errors } = useForm({
+  name: '',
+  email: '',
+})
+
+function submit(e: React.FormEvent) {
+  e.preventDefault()
+  post(route('users.store'))
+}
+```
+
+## 🚫 Anti-Patterns to Avoid
+
+### Controllers
+❌ DO NOT validate inline:
+```php
+$validated = $request->validate([...]); // Wrong
+```
+
+✅ Use FormRequest classes:
+```php
+public function store(CreateAssetRequest $request) // Correct
+```
+
+### Models
+❌ DO NOT return raw models from API endpoints without transformation when complex data needed:
+```php
+return User::all(); // Wrong for complex APIs
+```
+
+✅ Use Inertia::render() for pages:
+```php
+return Inertia::render('Users/Index', ['users' => User::all()]); // Correct
+```
+
+### Business Logic
+❌ DO NOT put business logic in controllers:
+```php
+$user = User::create([...]); // Wrong
+```
+
+✅ Use Action classes:
+```php
+$user = CreateUser::run($request->validated()); // Correct
+```
+
+### React Components
+❌ DO NOT use class components:
+```tsx
+class AssetList extends React.Component { } // Wrong
+```
+
+✅ Use functional components:
+```tsx
+export default function AssetList({ assets }: Props) { } // Correct
+```
+
+### Routing
+❌ DO NOT use hardcoded URLs:
+```tsx
+<Link href="/assets/123"> // Wrong
+```
+
+✅ Use Wayfinder route helpers:
+```tsx
+<Link href={route('assets.show', { asset: 123 })}> // Correct
+```
+
+## Example Components
+
+### Controller Example
+```php
+use App\Actions\Assets\CreateAsset;
+use App\Http\Requests\CreateAssetRequest;
+use App\Models\Asset;
+use Inertia\Inertia;
+
+class AssetController extends Controller
+{
+    public function index()
+    {
+        return Inertia::render('Assets/Index', [
+            'assets' => Asset::all()
+        ]);
+    }
+
+    public function store(CreateAssetRequest $request)
+    {
+        $asset = CreateAsset::run($request->validated());
+
+        return redirect()->route('assets.show', $asset)
+            ->with('success', 'Asset created successfully.');
+    }
+
+    public function show(Asset $asset)
+    {
+        return Inertia::render('Assets/Show', [
+            'asset' => $asset
+        ]);
+    }
+}
+```
+
+### Routes Example
+```php
+use App\Http\Controllers\AssetController;
+
+Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
+Route::get('/assets/create', [AssetController::class, 'create'])->name('assets.create');
+Route::get('/assets/{asset}', [AssetController::class, 'show'])->name('assets.show');
+Route::post('/assets', [AssetController::class, 'store'])->name('assets.store');
+```
+
+### React Page Example
+```tsx
+import { Head, Link } from '@inertiajs/react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+
+interface Asset {
+  id: number
+  name: string
+  lat: number
+  lon: number
+  radius_km_default: number
+  category: string
+  active: boolean
+}
+
+interface Props {
+  assets: Asset[]
+}
+
+export default function Index({ assets }: Props) {
+  return (
+    <>
+      <Head title="Assets" />
+
+      <div className="container mx-auto py-6">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">Assets</h1>
+          <Link href={route('assets.create')}>
+            <Button>Create Asset</Button>
+          </Link>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {assets.map(asset => (
+            <Link key={asset.id} href={route('assets.show', { asset: asset.id })}>
+              <Card className="hover:shadow-lg transition-shadow">
+                <CardHeader>
+                  <div className="flex justify-between items-start">
+                    <CardTitle>{asset.name}</CardTitle>
+                    <Badge variant={asset.active ? 'default' : 'secondary'}>
+                      {asset.active ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {asset.lat}, {asset.lon}
+                  </p>
+                  <p className="text-sm mt-2">
+                    Radius: {asset.radius_km_default} km
+                  </p>
+                  <Badge variant="outline" className="mt-2">
+                    {asset.category}
+                  </Badge>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </>
+  )
+}
+```
+
+## SQLite Best Practices
+
+### Database Configuration
+- Use WAL mode for better concurrency: `PRAGMA journal_mode=WAL;`
+- Enable foreign key constraints: `PRAGMA foreign_keys=ON;`
+- Use proper indexing for frequently queried columns
+- Consider sqlite-vec extension for vector operations
+
+### Migrations
+- Always add indexes for foreign keys
+- Use appropriate column types
+- Add indexes for frequently filtered/sorted columns
+
+Example Migration:
+```php
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('assets', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->decimal('lat', 10, 7);
+            $table->decimal('lon', 10, 7);
+            $table->integer('radius_km_default');
+            $table->string('category');
+            $table->json('policy_json')->nullable();
+            $table->string('contact_email');
+            $table->boolean('active')->default(true);
+            $table->timestamps();
+
+            // Indexes for performance
+            $table->index('active');
+            $table->index('category');
+            $table->index(['lat', 'lon']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('assets');
+    }
+};
+```

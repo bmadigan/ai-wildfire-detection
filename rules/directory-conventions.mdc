@@ -1,0 +1,563 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+# Directory Conventions
+
+## Controllers (`app/Http/Controllers`)
+- No abstract or base controllers
+- Use descriptive names that reflect their purpose
+- Follow RESTful naming conventions when appropriate
+- Use single action controllers for complex operations
+- Implement proper middleware for request filtering
+- Use resource controllers for CRUD operations
+- Keep controllers focused on HTTP concerns
+- Delegate business logic to service classes or actions
+- Use proper dependency injection
+- Document all public methods with PHPDoc blocks
+- Return `Inertia::render()` for page routes
+- Return redirects or JSON for API routes
+
+Example Controller:
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Assets\CreateAsset;
+use App\Actions\Assets\UpdateAsset;
+use App\Http\Requests\CreateAssetRequest;
+use App\Http\Requests\UpdateAssetRequest;
+use App\Models\Asset;
+use Inertia\Inertia;
+
+class AssetController extends Controller
+{
+    public function index()
+    {
+        return Inertia::render('Assets/Index', [
+            'assets' => Asset::query()->where('active', true)->get()
+        ]);
+    }
+
+    public function create()
+    {
+        return Inertia::render('Assets/Create');
+    }
+
+    public function store(CreateAssetRequest $request)
+    {
+        $asset = CreateAsset::run($request->validated());
+
+        return redirect()->route('assets.show', $asset)
+            ->with('success', 'Asset created successfully.');
+    }
+
+    public function show(Asset $asset)
+    {
+        return Inertia::render('Assets/Show', [
+            'asset' => $asset
+        ]);
+    }
+
+    public function edit(Asset $asset)
+    {
+        return Inertia::render('Assets/Edit', [
+            'asset' => $asset
+        ]);
+    }
+
+    public function update(UpdateAssetRequest $request, Asset $asset)
+    {
+        $asset = UpdateAsset::run($asset, $request->validated());
+
+        return redirect()->route('assets.show', $asset)
+            ->with('success', 'Asset updated successfully.');
+    }
+}
+```
+
+## Requests (`app/Http/Requests`)
+- Use FormRequest classes for validation
+- Name with prefixes: `Create`, `Update`, `Delete`
+- Include proper validation rules and messages
+- Use custom validation rules when needed
+- Implement proper authorization checks
+- Use proper type hints and return types
+- Document validation rules and messages
+- Keep validation logic in request classes
+- Use proper error messages and translations
+
+Example FormRequest:
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class CreateAssetRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true; // No auth in this project
+    }
+
+    /**
+     * @return array<string, array<int, string>>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lon' => ['required', 'numeric', 'between:-180,180'],
+            'radius_km_default' => ['required', 'integer', 'min:1'],
+            'category' => ['required', 'string', 'in:park,substation,depot'],
+            'policy_json' => ['nullable', 'array'],
+            'contact_email' => ['required', 'email'],
+            'active' => ['boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'lat.between' => 'Latitude must be between -90 and 90.',
+            'lon.between' => 'Longitude must be between -180 and 180.',
+            'category.in' => 'Category must be park, substation, or depot.',
+        ];
+    }
+}
+```
+
+## Actions (`app/Actions`)
+- Follow the Actions pattern
+- Name actions using verbs
+- Keep actions focused on single operations
+- Use proper dependency injection
+- Implement proper error handling
+- Document all public methods
+- Use proper type hints and return types
+- Keep business logic in action classes
+- Use proper validation and authorization
+- Always use static `run()` method
+
+Directory Structure:
+```
+app/Actions/
+├── Alerts/
+│   ├── GenerateAlert.php
+│   ├── SendAlertEmail.php
+│   └── EvaluateGroundedness.php
+├── Assets/
+│   ├── CreateAsset.php
+│   ├── UpdateAsset.php
+│   ├── DeleteAsset.php
+│   └── ComputeNearestAssets.php
+├── Events/
+│   ├── IngestLocalCsv.php
+│   ├── NormalizeRawEvent.php
+│   ├── ValidateCsvRow.php
+│   └── ComputeSourceKey.php
+└── Vectors/
+    ├── EmbedText.php
+    ├── SearchVectors.php
+    └── BuildRagContext.php
+```
+
+Example Action:
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Assets;
+
+use App\Models\Asset;
+
+class CreateAsset
+{
+    /**
+     * Create a new asset.
+     *
+     * @param array<string, mixed> $data
+     * @return Asset
+     */
+    public static function run(array $data): Asset
+    {
+        return Asset::create([
+            'name' => $data['name'],
+            'lat' => $data['lat'],
+            'lon' => $data['lon'],
+            'radius_km_default' => $data['radius_km_default'],
+            'category' => $data['category'],
+            'policy_json' => $data['policy_json'] ?? null,
+            'contact_email' => $data['contact_email'],
+            'active' => $data['active'] ?? true,
+        ]);
+    }
+}
+```
+
+## Console Commands (`app/Console/Commands`)
+- Use descriptive names ending with `Command`
+- Implement proper signatures with options and arguments
+- Use actions for business logic
+- Provide clear descriptions
+- Use proper output methods (info, error, warn, etc.)
+- Handle errors gracefully
+- Return proper exit codes
+
+Example Command:
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands;
+
+use App\Actions\Events\IngestLocalCsv;
+use Illuminate\Console\Command;
+
+class DataPullCommand extends Command
+{
+    protected $signature = 'data:pull
+                          {--dir= : Directory containing CSV files}
+                          {--pattern=*.csv : File pattern to match}
+                          {--max-rows=50000 : Batch size}
+                          {--dry-run : Validate only}';
+
+    protected $description = 'Ingest FIRMS CSV files from local storage';
+
+    public function handle(): int
+    {
+        $directory = $this->option('dir') ?? storage_path('app/firms');
+
+        $this->info("Starting CSV ingestion from: {$directory}");
+
+        try {
+            $result = IngestLocalCsv::run(
+                filepath: $directory,
+                options: [
+                    'pattern' => $this->option('pattern'),
+                    'max_rows' => (int) $this->option('max-rows'),
+                    'dry_run' => $this->option('dry-run'),
+                ]
+            );
+
+            $this->info("✓ Ingested {$result['rows_written']} rows");
+
+            return self::SUCCESS;
+        } catch (\Exception $e) {
+            $this->error("✗ Ingestion failed: {$e->getMessage()}");
+            return self::FAILURE;
+        }
+    }
+}
+```
+
+## Models (`app/Models`)
+- Use proper relationships
+- Add proper type hints
+- Use `Model::unguard()` instead of `$fillable`
+- Document relationships and scopes
+- Use proper casting with `casts()` method
+- Implement proper accessors and mutators
+
+Example Model:
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Asset extends Model
+{
+    /**
+     * Get the asset's alerts.
+     */
+    public function alerts(): HasMany
+    {
+        return $this->hasMany(Alert::class);
+    }
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'policy_json' => 'array',
+            'active' => 'boolean',
+            'lat' => 'decimal:7',
+            'lon' => 'decimal:7',
+        ];
+    }
+}
+```
+
+## React Pages (`resources/js/Pages`)
+- Organize by feature/resource
+- Use TypeScript (.tsx files)
+- Export default function component
+- Use proper prop typing
+- Import from Inertia for Head, Link, router
+- Use Wayfinder for routes
+
+Directory Structure:
+```
+resources/js/Pages/
+├── Dashboard.tsx
+├── Assets/
+│   ├── Index.tsx
+│   ├── Create.tsx
+│   ├── Edit.tsx
+│   └── Show.tsx
+├── Alerts/
+│   ├── Index.tsx
+│   └── Show.tsx
+├── Events/
+│   ├── Index.tsx
+│   └── Show.tsx
+├── AlertRules/
+│   └── Index.tsx
+├── Vectors/
+│   └── Index.tsx
+├── Models/
+│   └── Index.tsx
+└── Evals/
+    └── Index.tsx
+```
+
+Example Page Component:
+```tsx
+// resources/js/Pages/Assets/Index.tsx
+import { Head, Link } from '@inertiajs/react'
+import AppLayout from '@/Layouts/AppLayout'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import type { Asset } from '@/types/models'
+
+interface Props {
+  assets: Asset[]
+}
+
+export default function Index({ assets }: Props) {
+  return (
+    <AppLayout>
+      <Head title="Assets" />
+
+      <div className="container mx-auto py-6">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">Assets</h1>
+          <Link href={route('assets.create')}>
+            <Button>Create Asset</Button>
+          </Link>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {assets.map(asset => (
+            <Card key={asset.id}>
+              <CardHeader>
+                <CardTitle>{asset.name}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  {asset.lat}, {asset.lon}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </AppLayout>
+  )
+}
+```
+
+## React Components (`resources/js/Components`)
+- Keep reusable components here
+- Use shadcn-ui components from `ui/` subdirectory
+- Use proper TypeScript interfaces
+- Keep components focused and composable
+- Use proper prop destructuring
+
+Directory Structure:
+```
+resources/js/Components/
+├── ui/                   # shadcn-ui components
+│   ├── button.tsx
+│   ├── card.tsx
+│   ├── input.tsx
+│   ├── table.tsx
+│   ├── dialog.tsx
+│   ├── alert.tsx
+│   └── ...
+├── AssetCard.tsx
+├── AlertTable.tsx
+├── EventRow.tsx
+├── RunMetrics.tsx
+├── CitationChip.tsx
+└── VectorSearch.tsx
+```
+
+Example Reusable Component:
+```tsx
+// resources/js/Components/AssetCard.tsx
+import { Link } from '@inertiajs/react'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import type { Asset } from '@/types/models'
+
+interface Props {
+  asset: Asset
+}
+
+export default function AssetCard({ asset }: Props) {
+  return (
+    <Link href={route('assets.show', { asset: asset.id })}>
+      <Card className="hover:shadow-lg transition-shadow">
+        <CardHeader>
+          <div className="flex justify-between items-start">
+            <CardTitle>{asset.name}</CardTitle>
+            <Badge variant={asset.active ? 'default' : 'secondary'}>
+              {asset.active ? 'Active' : 'Inactive'}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            {asset.lat}, {asset.lon}
+          </p>
+          <p className="text-sm mt-2">
+            Radius: {asset.radius_km_default} km
+          </p>
+          <Badge variant="outline" className="mt-2">
+            {asset.category}
+          </Badge>
+        </CardContent>
+      </Card>
+    </Link>
+  )
+}
+```
+
+## TypeScript Types (`resources/js/types`)
+- Define interfaces for all models
+- Keep types DRY and maintainable
+- Match Laravel model structure
+- Use proper TypeScript conventions
+
+Directory Structure:
+```
+resources/js/types/
+├── index.d.ts      # Inertia page props, globals
+├── models.d.ts     # Database models
+└── api.d.ts        # API response types
+```
+
+Example Types:
+```typescript
+// resources/js/types/models.d.ts
+export interface Asset {
+  id: number
+  name: string
+  lat: number
+  lon: number
+  radius_km_default: number
+  category: 'park' | 'substation' | 'depot'
+  policy_json: Record<string, any> | null
+  contact_email: string
+  active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface Alert {
+  id: number
+  event_id: number
+  asset_id: number | null
+  severity: 'low' | 'med' | 'high'
+  distance_km: number
+  explanation_text: string
+  citations_json: Citation[]
+  structured_json: Record<string, any>
+  email_status: 'queued' | 'sent' | 'failed'
+  token_usage: number
+  latency_ms: number
+  created_at: string
+}
+
+export interface Citation {
+  event_id: number
+  acq_timestamp: string
+  confidence: number
+  frp: number
+}
+```
+
+## Layouts (`resources/js/Layouts`)
+- Keep application layouts here
+- Use TypeScript
+- Accept children as props
+- Handle navigation
+- Manage shared UI elements
+
+Example Layout:
+```tsx
+// resources/js/Layouts/AppLayout.tsx
+import { PropsWithChildren } from 'react'
+import { Link } from '@inertiajs/react'
+
+export default function AppLayout({ children }: PropsWithChildren) {
+  return (
+    <div className="min-h-screen bg-background">
+      <nav className="border-b">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <Link href="/" className="text-xl font-bold">
+              Wildfire Alert System
+            </Link>
+
+            <div className="flex gap-4">
+              <Link href={route('dashboard')}>Dashboard</Link>
+              <Link href={route('assets.index')}>Assets</Link>
+              <Link href={route('alerts.index')}>Alerts</Link>
+              <Link href={route('events.index')}>Events</Link>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <main className="container mx-auto px-4">{children}</main>
+    </div>
+  )
+}
+```
+
+## General Directory Structure
+- Use lowercase with dashes for directories (when creating new ones)
+- Keep related files together in feature-based directories
+- Follow Laravel's default directory structure
+- Use proper namespacing for all classes
+- Organize by feature rather than type when possible
+- Keep related models, controllers, and views together
+- Use proper naming conventions for all files
+- Document all classes and methods
+- Keep files focused and single-purpose
+- Use proper dependency management

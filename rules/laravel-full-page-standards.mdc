@@ -1,0 +1,589 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+# Laravel Inertia.js Full-Page Components Guide
+
+## Overview
+
+Laravel with Inertia.js allows you to build modern single-page applications using classic server-side routing and controllers. **Controller-based routing is the required approach** for better reliability, error handling, and debugging.
+
+## Required Approach: Controller-Based Routing with Inertia
+
+### Creating Controller-Based Routes
+
+The required way to serve Inertia components is through controllers that return Inertia responses:
+
+```php
+// routes/web.php
+use App\Http\Controllers\AssetController;
+
+Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
+Route::get('/assets/create', [AssetController::class, 'create'])->name('assets.create');
+Route::get('/assets/{asset}', [AssetController::class, 'show'])->name('assets.show');
+Route::post('/assets', [AssetController::class, 'store'])->name('assets.store');
+```
+
+```php
+// app/Http/Controllers/AssetController.php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Assets\CreateAsset;
+use App\Http\Requests\CreateAssetRequest;
+use App\Models\Asset;
+use Inertia\Inertia;
+
+class AssetController extends Controller
+{
+    public function index()
+    {
+        return Inertia::render('Assets/Index', [
+            'assets' => Asset::all()
+        ]);
+    }
+
+    public function create()
+    {
+        return Inertia::render('Assets/Create');
+    }
+
+    public function show(Asset $asset)
+    {
+        return Inertia::render('Assets/Show', [
+            'asset' => $asset
+        ]);
+    }
+
+    public function store(CreateAssetRequest $request)
+    {
+        $asset = CreateAsset::run($request->validated());
+
+        return redirect()->route('assets.show', $asset)
+            ->with('success', 'Asset created successfully.');
+    }
+}
+```
+
+### Benefits of Controller-Based Routing
+- **More reliable**: Controller-based routing is more stable
+- **Better error handling**: Controllers can validate data and handle errors before rendering
+- **Easier debugging**: Clear separation between route handling and component logic
+- **Standard Laravel pattern**: Follows Laravel best practices
+- **Authorization**: Easy to add middleware and authorization checks
+- **Pre-processing**: Can prepare data or perform actions before component renders
+
+## React Component Structure
+
+### Basic Page Component
+
+```tsx
+// resources/js/Pages/Assets/Index.tsx
+import { Head, Link } from '@inertiajs/react'
+import { Button } from '@/components/ui/button'
+
+interface Asset {
+  id: number
+  name: string
+  lat: number
+  lon: number
+}
+
+interface Props {
+  assets: Asset[]
+}
+
+export default function Index({ assets }: Props) {
+  return (
+    <>
+      <Head title="Assets" />
+
+      <div className="container mx-auto py-6">
+        <h1 className="text-3xl font-bold mb-6">Assets</h1>
+
+        <div className="grid gap-4">
+          {assets.map(asset => (
+            <div key={asset.id}>
+              {asset.name} - {asset.lat}, {asset.lon}
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  )
+}
+```
+
+## Layout Configuration
+
+### Basic Layout Setup
+
+Inertia pages use your application's layout, typically defined in `resources/js/Layouts/AppLayout.tsx`.
+
+Basic layout template:
+
+```tsx
+// resources/js/Layouts/AppLayout.tsx
+import { PropsWithChildren } from 'react'
+import { Link } from '@inertiajs/react'
+
+export default function AppLayout({ children }: PropsWithChildren) {
+  return (
+    <div className="min-h-screen bg-background">
+      <nav className="border-b">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <Link href="/" className="text-xl font-bold">
+              Wildfire Alert System
+            </Link>
+
+            <div className="flex gap-4">
+              <Link href={route('dashboard')}>Dashboard</Link>
+              <Link href={route('assets.index')}>Assets</Link>
+              <Link href={route('alerts.index')}>Alerts</Link>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <main>{children}</main>
+    </div>
+  )
+}
+```
+
+### Using Layout in Pages
+
+Wrap your page content with the layout:
+
+```tsx
+// resources/js/Pages/Assets/Index.tsx
+import { Head } from '@inertiajs/react'
+import AppLayout from '@/Layouts/AppLayout'
+
+export default function Index({ assets }) {
+  return (
+    <AppLayout>
+      <Head title="Assets" />
+
+      <div className="container mx-auto py-6">
+        {/* Page content */}
+      </div>
+    </AppLayout>
+  )
+}
+```
+
+### Alternative: Persistent Layouts
+
+Define layout once for all pages in a component tree:
+
+```tsx
+// resources/js/Pages/Assets/Index.tsx
+import { Head } from '@inertiajs/react'
+import AppLayout from '@/Layouts/AppLayout'
+
+function Index({ assets }) {
+  return (
+    <>
+      <Head title="Assets" />
+      {/* Page content */}
+    </>
+  )
+}
+
+Index.layout = (page) => <AppLayout>{page}</AppLayout>
+
+export default Index
+```
+
+## Page Titles
+
+### Setting Dynamic Titles
+
+Use the `Head` component from Inertia:
+
+```tsx
+import { Head } from '@inertiajs/react'
+
+export default function Show({ asset }) {
+  return (
+    <>
+      <Head title={`Asset: ${asset.name}`} />
+      {/* Page content */}
+    </>
+  )
+}
+```
+
+## Route Parameters
+
+### Controller-Based Route Parameters (Required)
+
+**Route definition with controller:**
+```php
+use App\Http\Controllers\AssetController;
+
+Route::get('/assets/{asset}', [AssetController::class, 'show'])->name('assets.show');
+```
+
+**Controller with model binding:**
+```php
+namespace App\Http\Controllers;
+
+use App\Models\Asset;
+use Inertia\Inertia;
+
+class AssetController extends Controller
+{
+    public function show(Asset $asset)
+    {
+        // Authorization and validation
+        return Inertia::render('Assets/Show', [
+            'asset' => $asset
+        ]);
+    }
+}
+```
+
+**React component receives data via props:**
+```tsx
+// resources/js/Pages/Assets/Show.tsx
+import { Head } from '@inertiajs/react'
+
+interface Asset {
+  id: number
+  name: string
+  lat: number
+  lon: number
+}
+
+interface Props {
+  asset: Asset
+}
+
+export default function Show({ asset }: Props) {
+  return (
+    <>
+      <Head title={asset.name} />
+
+      <div className="container mx-auto py-6">
+        <h1 className="text-3xl font-bold">{asset.name}</h1>
+        <p>Location: {asset.lat}, {asset.lon}</p>
+      </div>
+    </>
+  )
+}
+```
+
+## Navigation with Inertia
+
+### Using Link Component
+
+```tsx
+import { Link } from '@inertiajs/react'
+
+<Link href={route('assets.index')}>View Assets</Link>
+```
+
+### Using Router for Programmatic Navigation
+
+```tsx
+import { router } from '@inertiajs/react'
+
+function handleClick() {
+  router.visit(route('assets.show', { asset: 123 }))
+}
+
+// Or with method
+function handleDelete() {
+  router.delete(route('assets.destroy', { asset: 123 }))
+}
+```
+
+## Forms with Inertia
+
+### Using useForm Hook
+
+```tsx
+// resources/js/Pages/Assets/Create.tsx
+import { useForm } from '@inertiajs/react'
+import { FormEventHandler } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+
+export default function Create() {
+  const { data, setData, post, processing, errors } = useForm({
+    name: '',
+    lat: '',
+    lon: '',
+    radius_km_default: 50,
+  })
+
+  const submit: FormEventHandler = (e) => {
+    e.preventDefault()
+    post(route('assets.store'))
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="name">Name</Label>
+        <Input
+          id="name"
+          value={data.name}
+          onChange={e => setData('name', e.target.value)}
+        />
+        {errors.name && (
+          <p className="text-sm text-destructive">{errors.name}</p>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="lat">Latitude</Label>
+          <Input
+            id="lat"
+            type="number"
+            step="any"
+            value={data.lat}
+            onChange={e => setData('lat', e.target.value)}
+          />
+          {errors.lat && (
+            <p className="text-sm text-destructive">{errors.lat}</p>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="lon">Longitude</Label>
+          <Input
+            id="lon"
+            type="number"
+            step="any"
+            value={data.lon}
+            onChange={e => setData('lon', e.target.value)}
+          />
+          {errors.lon && (
+            <p className="text-sm text-destructive">{errors.lon}</p>
+          )}
+        </div>
+      </div>
+
+      <Button type="submit" disabled={processing}>
+        Create Asset
+      </Button>
+    </form>
+  )
+}
+```
+
+## Inertia v2 Features
+
+### Deferred Props
+
+Load heavy data after initial page load:
+
+**Controller:**
+```php
+return Inertia::render('Dashboard', [
+    'stats' => fn () => Inertia::defer(fn () => $this->getHeavyStats())
+]);
+```
+
+**React component:**
+```tsx
+export default function Dashboard({ stats }) {
+  // Shows loading state until stats arrive
+  return stats ? <StatsDisplay data={stats} /> : <Loading />
+}
+```
+
+### Polling
+
+Automatically refresh data:
+
+```tsx
+import { router } from '@inertiajs/react'
+import { useEffect } from 'react'
+
+export default function Dashboard() {
+  useEffect(() => {
+    const interval = setInterval(() => {
+      router.reload({ only: ['stats'] })
+    }, 5000)
+
+    return () => clearInterval(interval)
+  }, [])
+
+  return <div>Dashboard content</div>
+}
+```
+
+### Prefetching
+
+Preload page data on hover:
+
+```tsx
+import { Link } from '@inertiajs/react'
+
+<Link
+  href={route('assets.show', { asset: 123 })}
+  onMouseEnter={() => router.prefetch(route('assets.show', { asset: 123 }))}
+>
+  View Asset
+</Link>
+```
+
+### Infinite Scrolling
+
+Use merging props:
+
+**Controller:**
+```php
+return Inertia::render('Events/Index', [
+    'events' => Event::query()
+        ->paginate(20)
+        ->through(fn ($event) => [
+            'id' => $event->id,
+            'acq_timestamp' => $event->acq_timestamp,
+            'lat' => $event->lat,
+            'lon' => $event->lon,
+        ])
+]);
+```
+
+**React component:**
+```tsx
+import { router } from '@inertiajs/react'
+import { useEffect, useRef } from 'react'
+
+export default function Index({ events }) {
+  const observerTarget = useRef(null)
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries[0].isIntersecting && events.next_page_url) {
+          router.visit(events.next_page_url, {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['events'],
+          })
+        }
+      },
+      { threshold: 1 }
+    )
+
+    if (observerTarget.current) {
+      observer.observe(observerTarget.current)
+    }
+
+    return () => observer.disconnect()
+  }, [events])
+
+  return (
+    <div>
+      {events.data.map(event => (
+        <EventCard key={event.id} event={event} />
+      ))}
+      <div ref={observerTarget} />
+    </div>
+  )
+}
+```
+
+## Wayfinder Integration
+
+### Setup
+
+Run after route changes:
+```bash
+php artisan wayfinder:generate
+```
+
+### Usage in React
+
+```tsx
+import { route } from '@/wayfinder'
+
+// Type-safe navigation with autocomplete
+<Link href={route('assets.show', { asset: asset.id })}>
+  View Asset
+</Link>
+
+// Type-safe form submission
+post(route('assets.store'))
+
+// Programmatic navigation
+router.visit(route('alerts.index', { filter: 'high' }))
+```
+
+## Shared Data
+
+Share data with all pages:
+
+**Middleware or AppServiceProvider:**
+```php
+use Inertia\Inertia;
+
+Inertia::share([
+    'auth' => fn () => auth()->check() ? auth()->user() : null,
+    'flash' => fn () => [
+        'success' => session('success'),
+        'error' => session('error'),
+    ],
+]);
+```
+
+**Access in any component:**
+```tsx
+import { usePage } from '@inertiajs/react'
+
+export default function SomeComponent() {
+  const { flash } = usePage().props
+
+  return flash.success ? (
+    <Alert>{flash.success}</Alert>
+  ) : null
+}
+```
+
+## Asset Versioning
+
+Inertia automatically handles asset versioning for cache busting.
+
+**In AppServiceProvider:**
+```php
+use Inertia\Inertia;
+
+Inertia::version(fn () => md5_file(public_path('build/manifest.json')));
+```
+
+## Error Handling
+
+Handle validation errors automatically with useForm:
+
+```tsx
+const { data, setData, post, errors } = useForm({ /* ... */ })
+
+// errors object automatically populated from Laravel validation
+{errors.name && <p className="text-destructive">{errors.name}</p>}
+```
+
+## Best Practices
+
+1. **Always use controllers** - Never route directly to Inertia components
+2. **Use Wayfinder** - Get type-safe routes with autocomplete
+3. **Type your props** - Define TypeScript interfaces for all page props
+4. **Use useForm** - Leverage Inertia's form helper for all forms
+5. **Leverage Inertia v2** - Use deferred props, polling, prefetching as needed
+6. **Share common data** - Use Inertia::share() for data needed everywhere
+7. **Handle errors gracefully** - Display validation errors from the errors object
+8. **Preserve scroll** - Use preserveScroll option when appropriate
+9. **Use only option** - Reload only specific props to optimize performance
+10. **Follow React best practices** - Use functional components, hooks, and TypeScript

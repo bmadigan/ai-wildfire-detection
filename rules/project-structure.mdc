@@ -1,0 +1,535 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+# Project Structure & Architecture
+
+## General Rules
+- Delete `.gitkeep` files when adding content to a directory
+- Maintain existing folder structure (no new folders without approval)
+- Avoid using `DB::` facade; use `Model::query()` instead
+- No dependency changes without explicit approval
+- Follow Laravel's default directory structure
+- Use proper namespacing for all classes
+- Keep related files together in feature-based directories
+- Use proper naming conventions for all files
+- Document all classes and methods
+- Keep files focused and single-purpose
+- **DO NOT** run `php artisan serve --port=8000` to test
+
+## Architecture Principles
+- Follow Laravel's MVC architecture with Actions pattern
+- Use Laravel's routing system for defining application endpoints
+- Implement proper request validation using Form Requests
+- Use Inertia.js for seamless SPA experience with React
+- Implement proper database relationships using Eloquent
+- Use SQLite for database with proper indexing
+- Implement proper API resource transformations when needed
+- Use Laravel's event and listener system for decoupled code
+- Implement proper database transactions for data integrity
+- Use Laravel's built-in scheduling features for recurring tasks
+- Use proper dependency injection
+- Implement proper error handling and logging
+- Use Laravel's caching mechanisms for improved performance
+- Implement proper CSRF protection and security measures
+- Use Vite for asset compilation
+- Implement proper database indexing for improved query performance
+- Use Laravel's built-in pagination features
+- Implement proper error logging and monitoring
+- Use proper validation and authorization
+- Keep business logic in service classes or actions
+- Use proper type hints and return types
+- Document all public methods with PHPDoc blocks
+- Use proper error messages and translations
+- Keep controllers focused on HTTP concerns
+- Delegate business logic to service classes or actions
+- Use proper dependency management
+- Keep files focused and single-purpose
+- Use proper naming conventions for all files
+- Document all classes and methods
+- Keep related files together in feature-based directories
+- Use proper namespacing for all classes
+- Follow Laravel's default directory structure
+
+## Inertia.js Architecture
+
+### Full-Stack Flow
+- **Routes** → **Controllers** → **Actions** → **Inertia::render()** → **React Pages**
+- Controllers handle HTTP concerns and return Inertia responses
+- React components receive data as props from controllers
+- Forms submit back to Laravel controllers using Inertia's useForm
+- Validation errors automatically flow back to React components
+
+### Key Principles
+- Server is the single source of truth
+- Controllers orchestrate data flow
+- Actions contain business logic
+- React components are stateless presentational layers
+- Use Wayfinder for type-safe routing between Laravel and React
+
+## SQLite Architecture
+
+### Database Configuration
+- Use SQLite for development and production
+- Enable WAL mode for better concurrency: `PRAGMA journal_mode=WAL;`
+- Enable foreign key constraints: `PRAGMA foreign_keys=ON;`
+- Use proper indexing for frequently queried columns
+- Leverage sqlite-vec extension for vector operations
+
+### Performance Considerations
+- Add indexes for foreign keys
+- Index columns used in WHERE clauses
+- Index columns used in ORDER BY
+- Use composite indexes for multi-column queries
+- Monitor query performance with Laravel Debugbar or Telescope
+
+### Migrations Best Practices
+```php
+Schema::create('events_raw', function (Blueprint $table) {
+    $table->id();
+    $table->string('source_key')->unique();
+    $table->string('filename')->index();
+    $table->integer('row_number');
+    $table->timestamp('acq_timestamp')->index();
+    $table->decimal('lat', 10, 7);
+    $table->decimal('lon', 10, 7);
+    $table->string('satellite');
+    $table->string('instrument');
+    $table->integer('confidence_num')->index();
+    $table->float('frp')->index();
+    $table->string('daynight', 1);
+    $table->json('misc_json')->nullable();
+    $table->timestamp('ingested_at');
+
+    // Composite indexes for common queries
+    $table->index(['acq_timestamp', 'confidence_num']);
+    $table->index(['lat', 'lon']);
+});
+```
+
+## Directory Structure
+
+### Backend (Laravel)
+```
+app/
+├── Actions/              # Business logic
+│   ├── Alerts/
+│   │   ├── GenerateAlert.php
+│   │   ├── SendAlertEmail.php
+│   │   └── EvaluateGroundedness.php
+│   ├── Assets/
+│   │   ├── CreateAsset.php
+│   │   ├── UpdateAsset.php
+│   │   └── ComputeNearestAssets.php
+│   ├── Events/
+│   │   ├── IngestLocalCsv.php
+│   │   ├── NormalizeRawEvent.php
+│   │   ├── ValidateCsvRow.php
+│   │   └── ComputeSourceKey.php
+│   └── Vectors/
+│       ├── EmbedText.php
+│       ├── SearchVectors.php
+│       └── BuildRagContext.php
+├── Console/
+│   └── Commands/
+│       ├── DataPullCommand.php
+│       ├── DataNormalizeCommand.php
+│       ├── DataIndexCommand.php
+│       └── AlertsRunCommand.php
+├── Http/
+│   ├── Controllers/
+│   │   ├── DashboardController.php
+│   │   ├── AssetController.php
+│   │   ├── AlertController.php
+│   │   ├── EventController.php
+│   │   ├── VectorController.php
+│   │   ├── ModelConfigController.php
+│   │   └── EvalController.php
+│   └── Requests/
+│       ├── CreateAssetRequest.php
+│       ├── UpdateAssetRequest.php
+│       ├── UpdateAlertRulesRequest.php
+│       └── CreateEvalRequest.php
+├── Models/
+│   ├── EventRaw.php
+│   ├── EventIdx.php
+│   ├── Vector.php
+│   ├── Asset.php
+│   ├── Alert.php
+│   └── Run.php
+└── Services/             # Optional for complex integrations
+    ├── BedrockService.php
+    └── SqliteVecService.php
+
+database/
+├── migrations/
+│   ├── 2024_01_01_000001_create_events_raw_table.php
+│   ├── 2024_01_01_000002_create_events_idx_table.php
+│   ├── 2024_01_01_000003_create_vectors_table.php
+│   ├── 2024_01_01_000004_create_assets_table.php
+│   ├── 2024_01_01_000005_create_alerts_table.php
+│   └── 2024_01_01_000006_create_runs_table.php
+└── seeders/
+    └── AssetSeeder.php
+```
+
+### Frontend (React + Inertia)
+```
+resources/
+└── js/
+    ├── Pages/               # Full-page Inertia components
+    │   ├── Dashboard.tsx
+    │   ├── Assets/
+    │   │   ├── Index.tsx
+    │   │   ├── Create.tsx
+    │   │   ├── Edit.tsx
+    │   │   └── Show.tsx
+    │   ├── Alerts/
+    │   │   ├── Index.tsx
+    │   │   └── Show.tsx
+    │   ├── Events/
+    │   │   ├── Index.tsx
+    │   │   └── Show.tsx
+    │   ├── AlertRules/
+    │   │   └── Index.tsx
+    │   ├── Vectors/
+    │   │   └── Index.tsx
+    │   ├── Models/
+    │   │   └── Index.tsx
+    │   └── Evals/
+    │       └── Index.tsx
+    ├── Components/          # Reusable React components
+    │   ├── ui/             # shadcn-ui components
+    │   │   ├── button.tsx
+    │   │   ├── card.tsx
+    │   │   ├── table.tsx
+    │   │   ├── dialog.tsx
+    │   │   ├── input.tsx
+    │   │   └── ...
+    │   ├── AssetCard.tsx
+    │   ├── AlertTable.tsx
+    │   ├── EventRow.tsx
+    │   ├── RunMetrics.tsx
+    │   ├── CitationChip.tsx
+    │   └── VectorSearch.tsx
+    ├── Layouts/
+    │   └── AppLayout.tsx
+    ├── types/               # TypeScript type definitions
+    │   ├── index.d.ts
+    │   ├── models.d.ts
+    │   └── api.d.ts
+    └── app.tsx             # Inertia app entry point
+```
+
+## Actions Pattern
+
+### Purpose
+- Encapsulate business logic in reusable, testable classes
+- Keep controllers thin and focused on HTTP concerns
+- Enable easy testing and reusability across different contexts
+
+### Structure
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Events;
+
+use App\Models\EventRaw;
+use Illuminate\Support\Facades\DB;
+
+class IngestLocalCsv
+{
+    public static function run(string $filepath, array $options = []): array
+    {
+        $batchSize = $options['batch_size'] ?? 1000;
+        $checkpoint = $options['checkpoint'] ?? null;
+
+        $stats = [
+            'rows_read' => 0,
+            'rows_written' => 0,
+            'rows_skipped' => 0,
+            'rejects' => [],
+        ];
+
+        DB::transaction(function () use ($filepath, $batchSize, &$stats) {
+            // Ingestion logic here
+        });
+
+        return $stats;
+    }
+}
+```
+
+### Usage in Controllers
+```php
+public function store(Request $request)
+{
+    $result = IngestLocalCsv::run(
+        filepath: $request->input('filepath'),
+        options: ['batch_size' => 500]
+    );
+
+    return redirect()->route('dashboard')
+        ->with('success', "Ingested {$result['rows_written']} rows");
+}
+```
+
+### Usage in Commands
+```php
+public function handle()
+{
+    $result = IngestLocalCsv::run(
+        filepath: $this->argument('filepath'),
+        options: ['batch_size' => 1000]
+    );
+
+    $this->info("Ingested {$result['rows_written']} rows");
+}
+```
+
+## Console Commands Pattern
+
+### Structure
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands;
+
+use App\Actions\Events\IngestLocalCsv;
+use Illuminate\Console\Command;
+
+class DataPullCommand extends Command
+{
+    protected $signature = 'data:pull
+                          {--dir= : Directory containing CSV files}
+                          {--pattern=*.csv : File pattern to match}
+                          {--max-rows=50000 : Batch size}
+                          {--dry-run : Validate only}';
+
+    protected $description = 'Ingest FIRMS CSV files from local storage';
+
+    public function handle(): int
+    {
+        // Command logic using Actions
+        return self::SUCCESS;
+    }
+}
+```
+
+## React Component Patterns
+
+### Page Component
+```tsx
+// resources/js/Pages/Assets/Index.tsx
+import { Head, Link } from '@inertiajs/react'
+import AppLayout from '@/Layouts/AppLayout'
+import { Button } from '@/components/ui/button'
+import AssetCard from '@/Components/AssetCard'
+import type { Asset } from '@/types/models'
+
+interface Props {
+  assets: Asset[]
+}
+
+export default function Index({ assets }: Props) {
+  return (
+    <AppLayout>
+      <Head title="Assets" />
+
+      <div className="container mx-auto py-6">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">Assets</h1>
+          <Link href={route('assets.create')}>
+            <Button>Create Asset</Button>
+          </Link>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {assets.map(asset => (
+            <AssetCard key={asset.id} asset={asset} />
+          ))}
+        </div>
+      </div>
+    </AppLayout>
+  )
+}
+```
+
+### Reusable Component
+```tsx
+// resources/js/Components/AssetCard.tsx
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import type { Asset } from '@/types/models'
+
+interface Props {
+  asset: Asset
+}
+
+export default function AssetCard({ asset }: Props) {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex justify-between items-start">
+          <CardTitle>{asset.name}</CardTitle>
+          <Badge variant={asset.active ? 'default' : 'secondary'}>
+            {asset.active ? 'Active' : 'Inactive'}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <p className="text-sm text-muted-foreground">
+          {asset.lat}, {asset.lon}
+        </p>
+        <p className="text-sm mt-2">
+          Radius: {asset.radius_km_default} km
+        </p>
+      </CardContent>
+    </Card>
+  )
+}
+```
+
+## TypeScript Type Definitions
+
+### Models
+```typescript
+// resources/js/types/models.d.ts
+export interface Asset {
+  id: number
+  name: string
+  lat: number
+  lon: number
+  radius_km_default: number
+  category: string
+  policy_json: Record<string, any> | null
+  contact_email: string
+  active: boolean
+  created_at: string
+}
+
+export interface Alert {
+  id: number
+  event_id: number
+  asset_id: number | null
+  severity: 'low' | 'med' | 'high'
+  distance_km: number
+  explanation_text: string
+  citations_json: Citation[]
+  structured_json: Record<string, any>
+  email_status: 'queued' | 'sent' | 'failed'
+  token_usage: number
+  latency_ms: number
+  created_at: string
+}
+
+export interface Citation {
+  event_id: number
+  acq_timestamp: string
+  confidence: number
+  frp: number
+}
+```
+
+## Wayfinder Integration
+
+### Setup
+After defining routes, generate TypeScript route helpers:
+
+```bash
+php artisan wayfinder:generate
+```
+
+### Usage
+```tsx
+import { route } from '@/wayfinder'
+
+// Type-safe routing with autocomplete
+<Link href={route('assets.show', { asset: asset.id })}>
+  View Asset
+</Link>
+
+// Form submission
+post(route('assets.store'))
+
+// Programmatic navigation
+router.visit(route('alerts.index', { filter: 'high' }))
+```
+
+## SQLite + sqlite-vec Setup
+
+### Configuration
+```php
+// config/database.php
+'connections' => [
+    'sqlite' => [
+        'driver' => 'sqlite',
+        'database' => env('DB_DATABASE', database_path('database.sqlite')),
+        'prefix' => '',
+        'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
+    ],
+],
+```
+
+### Enable sqlite-vec Extension
+```php
+// In a service provider or config
+DB::connection('sqlite')->getPdo()->exec('LOAD EXTENSION sqlite-vec');
+```
+
+### Vector Operations
+```php
+// Store vector
+DB::insert('INSERT INTO vectors (embedding) VALUES (?)', [
+    pack('f*', ...$embeddingArray)
+]);
+
+// Search vectors (cosine similarity)
+$results = DB::select('
+    SELECT *,
+           1 - (embedding <=> ?) as similarity
+    FROM vectors
+    ORDER BY similarity DESC
+    LIMIT ?
+', [pack('f*', ...$queryVector), 10]);
+```
+
+## Error Handling
+
+### Controllers
+```php
+public function store(CreateAssetRequest $request)
+{
+    try {
+        $asset = CreateAsset::run($request->validated());
+        return redirect()->route('assets.show', $asset)
+            ->with('success', 'Asset created successfully.');
+    } catch (\Exception $e) {
+        report($e);
+        return back()->with('error', 'Failed to create asset.');
+    }
+}
+```
+
+### Actions
+```php
+public static function run(array $data): Asset
+{
+    throw_if(
+        !self::validateCoordinates($data['lat'], $data['lon']),
+        InvalidArgumentException::class,
+        'Invalid coordinates'
+    );
+
+    return Asset::create($data);
+}
+```
+
+## Testing (Excluded)
+
+This project intentionally excludes automated tests per PRD requirements.
