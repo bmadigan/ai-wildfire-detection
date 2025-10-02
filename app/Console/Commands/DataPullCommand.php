@@ -19,8 +19,8 @@ class DataPullCommand extends Command
      */
     protected $signature = 'data:pull
                             {--dir= : Directory containing CSV files}
-                            {--pattern=*.csv : File pattern to match}
-                            {--max-rows=50000 : Batch size}
+                            {--pattern= : File pattern to match (default: *.csv)}
+                            {--max-rows=1000 : Batch size for database inserts}
                             {--dry-run : Validate only, do not persist}';
 
     /**
@@ -40,11 +40,29 @@ class DataPullCommand extends Command
         $maxRows = (int) $this->option('max-rows');
         $dryRun = $this->option('dry-run');
 
-        if ($directory === null) {
+        // Handle case where options return arrays
+        if (is_array($directory)) {
+            $directory = $directory[0] ?? null;
+        }
+
+        if (is_array($pattern)) {
+            $pattern = $pattern[0] ?? null;
+        }
+
+        // Set defaults
+        if ($directory === null || $directory === '') {
             $this->error('Please specify --dir option');
 
             return self::FAILURE;
         }
+
+        if ($pattern === null || $pattern === '') {
+            $pattern = '*.csv';
+        }
+
+        // Ensure values are strings
+        $directory = (string) $directory;
+        $pattern = (string) $pattern;
 
         if (! is_dir($directory)) {
             $this->error("Directory not found: {$directory}");
@@ -74,7 +92,12 @@ class DataPullCommand extends Command
                     'max_rows' => $maxRows,
                     'files' => array_map('basename', $files),
                 ],
-                'status' => 'running',
+                'row_counts_json' => [
+                    'read' => 0,
+                    'written' => 0,
+                    'skipped' => 0,
+                    'rejects' => 0,
+                ],
                 'started_at' => Carbon::now(),
             ]);
         }
@@ -129,18 +152,30 @@ class DataPullCommand extends Command
         // Update run record
         if (! $dryRun && $run !== null) {
             $run->update([
-                'status' => $totalStats['errors'] > 0 ? 'failed' : 'completed',
-                'completed_at' => Carbon::now(),
-                'rows_processed' => $totalStats['rows_read'],
-                'rows_inserted' => $totalStats['rows_written'],
-                'rows_updated' => 0,
-                'errors' => $totalStats['errors'],
-                'metrics_json' => [
-                    'rows_skipped' => $totalStats['rows_skipped'],
-                    'rejects_count' => count($totalStats['rejects']),
+                'finished_at' => Carbon::now(),
+                'row_counts_json' => [
+                    'read' => $totalStats['rows_read'],
+                    'written' => $totalStats['rows_written'],
+                    'skipped' => $totalStats['rows_skipped'],
+                    'rejects' => count($totalStats['rejects']),
+                    'errors' => $totalStats['errors'],
                     'files_processed' => count($files),
                 ],
+                'error_json' => $totalStats['errors'] > 0 ? [
+                    'error_count' => $totalStats['errors'],
+                    'message' => 'Some files failed to process',
+                ] : null,
             ]);
+
+            // Fire CsvFileIngested event to trigger automated pipeline
+            if ($totalStats['rows_written'] > 0 && $totalStats['errors'] === 0) {
+                $this->info('Triggering automated pipeline...');
+                \App\Events\CsvFileIngested::dispatch(
+                    implode(', ', array_map('basename', $files)),
+                    $totalStats['rows_written'],
+                    $run->id
+                );
+            }
         }
 
         // Display summary

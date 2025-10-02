@@ -31,6 +31,17 @@ class Vector extends Model
     public $timestamps = false;
 
     /**
+     * The attributes that are mass assignable.
+     */
+    protected $fillable = [
+        'source_event_id',
+        'source_text',
+        'embedding',
+        'meta_json',
+        'indexed_at',
+    ];
+
+    /**
      * Get the indexed event this vector belongs to.
      */
     public function eventIdx(): BelongsTo

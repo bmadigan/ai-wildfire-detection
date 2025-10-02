@@ -1,5 +1,7 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head } from '@inertiajs/react';
+import InfoBox from '@/Components/InfoBox';
+import { Head, router } from '@inertiajs/react';
+import { useState } from 'react';
 
 interface DashboardProps {
     stats: {
@@ -18,15 +20,45 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ stats, recentRuns, recentAlerts, activeAssets }: DashboardProps) {
+    const [isRunningDemo, setIsRunningDemo] = useState(false);
+
+    const handleRunDemo = () => {
+        if (!confirm('This will clear all existing data and load demo data. Continue?')) {
+            return;
+        }
+
+        setIsRunningDemo(true);
+
+        router.post('/demo/run', {}, {
+            onSuccess: () => {
+                setIsRunningDemo(false);
+            },
+            onError: () => {
+                setIsRunningDemo(false);
+                alert('Failed to run demo. Please check the logs.');
+            },
+        });
+    };
+
     return (
         <AppLayout>
             <Head title="Dashboard" />
 
-            <div className="mb-8">
-                <h2 className="text-2xl font-bold text-gray-900">Dashboard</h2>
-                <p className="mt-1 text-sm text-gray-600">
-                    Overview of wildfire detection system
-                </p>
+            <div className="mb-8 flex items-start justify-between">
+                <div>
+                    <h2 className="text-2xl font-bold text-gray-900">Dashboard</h2>
+                    <p className="mt-1 text-sm text-gray-600">
+                        Overview of wildfire detection system
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    onClick={handleRunDemo}
+                    disabled={isRunningDemo}
+                    className="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    {isRunningDemo ? 'Running Demo...' : 'Run Demo'}
+                </button>
             </div>
 
             {/* Stats Grid */}
@@ -189,6 +221,16 @@ export default function Dashboard({ stats, recentRuns, recentAlerts, activeAsset
                         </div>
                     )}
                 </div>
+            </div>
+
+            {/* Info Box */}
+            <div className="mt-8">
+                <InfoBox>
+                    <p className="font-medium text-gray-900 mb-1">About This Page</p>
+                    <p>
+                        The Dashboard provides a real-time overview of the wildfire detection system. It displays key metrics including the number of raw NASA FIRMS events ingested, normalized events, vector embeddings generated, and active assets being monitored. The alert statistics show the breakdown of generated alerts by severity level (high/medium/low). Recent runs show the history of data processing commands, while recent alerts display the latest wildfire notifications sent to monitored assets.
+                    </p>
+                </InfoBox>
             </div>
         </AppLayout>
     );

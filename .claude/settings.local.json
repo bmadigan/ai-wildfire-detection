@@ -1,7 +1,13 @@
 {
   "permissions": {
     "allow": [
-      "Read(//Users/brad/Dropbox/Code/WildFire-Alert-System/docs/**)"
+      "Read(//Users/brad/Dropbox/Code/WildFire-Alert-System/docs/**)",
+      "Bash(sqlite3:*)",
+      "mcp__laravel-boost__read-log-entries",
+      "mcp__laravel-boost__tinker",
+      "mcp__laravel-boost__search-docs",
+      "WebSearch",
+      "WebFetch(domain:packagist.org)"
     ],
     "deny": [],
     "ask": []

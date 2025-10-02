@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Alert Model
  *
- * Represents generated wildfire alerts with LLM-composed narratives.
+ * Represents generated wildfire alerts with template-based narratives.
  * Each alert links an event to an asset with severity assessment and grounded citations.
  */
 class Alert extends Model
@@ -36,6 +36,7 @@ class Alert extends Model
     protected $fillable = [
         'event_id',
         'asset_id',
+        'distance_km',
         'severity',
         'explanation_text',
         'citations_json',

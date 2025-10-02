@@ -1,0 +1,2 @@
+# Minimal dependencies for Python 3.13 compatibility
+# For production ML embeddings, use Python 3.11 with sentence-transformers

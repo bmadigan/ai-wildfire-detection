@@ -27,6 +27,27 @@ class AppServiceProvider extends ServiceProvider
                 $this->loadSqliteVecExtension($event->connection);
             }
         });
+
+        // Register event-driven pipeline for wildfire alert system
+        Event::listen(
+            \App\Events\CsvFileIngested::class,
+            \App\Listeners\NormalizeIngestedEvents::class
+        );
+
+        Event::listen(
+            \App\Events\EventsNormalized::class,
+            \App\Listeners\GenerateVectorEmbeddings::class
+        );
+
+        Event::listen(
+            \App\Events\VectorsGenerated::class,
+            \App\Listeners\GenerateAlertsForNewEvents::class
+        );
+
+        Event::listen(
+            \App\Events\AlertGenerated::class,
+            \App\Listeners\SendAlertNotification::class
+        );
     }
 
     /**

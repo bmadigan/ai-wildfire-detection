@@ -1,4 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
+import InfoBox from '@/Components/InfoBox';
 import { Head, Link } from '@inertiajs/react';
 
 interface Asset {
@@ -125,6 +126,16 @@ export default function AssetsIndex({ assets }: AssetsIndexProps) {
                         )}
                     </tbody>
                 </table>
+            </div>
+
+            {/* Info Box */}
+            <div className="mt-8">
+                <InfoBox>
+                    <p className="font-medium text-gray-900 mb-1">About This Page</p>
+                    <p>
+                        This page lists all monitored assets in the wildfire alert system. Assets represent locations that need fire detection monitoring, such as national parks, power substations, fire department depots, or other critical infrastructure. Each asset has a geographic location (latitude/longitude), a monitoring radius (in kilometers), a category classification, and an active/inactive status. When fire detections occur within an asset's radius, the system automatically generates alerts. The Alerts column shows the total number of alerts generated for each asset. Click Add Asset to create a new monitored location, or click on an asset name to view its details and alert history.
+                    </p>
+                </InfoBox>
             </div>
         </AppLayout>
     );

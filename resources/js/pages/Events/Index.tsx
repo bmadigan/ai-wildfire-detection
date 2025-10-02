@@ -1,4 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
+import InfoBox from '@/Components/InfoBox';
 import { Head } from '@inertiajs/react';
 
 interface EventsIndexProps {
@@ -75,6 +76,16 @@ export default function EventsIndex({ events, filters }: EventsIndexProps) {
                         )}
                     </tbody>
                 </table>
+            </div>
+
+            {/* Info Box */}
+            <div className="mt-8">
+                <InfoBox>
+                    <p className="font-medium text-gray-900 mb-1">About This Page</p>
+                    <p>
+                        This page displays indexed fire detection events from NASA FIRMS (Fire Information for Resource Management System). Each event represents a normalized wildfire detection with quality classifications (high/med/low) based on confidence level and fire radiative power (FRP). Events are geolocated with a 5-character geohash for spatial indexing. Use the Run Demo button on the Dashboard to load sample events, or run <code className="bg-gray-100 px-1 rounded">php artisan data:pull</code> and <code className="bg-gray-100 px-1 rounded">php artisan data:normalize</code> to import real NASA FIRMS data.
+                    </p>
+                </InfoBox>
             </div>
         </AppLayout>
     );

@@ -44,7 +44,12 @@ class DataNormalizeCommand extends Command
                 'batch_size' => $batchSize,
                 'from_id' => $fromId,
             ],
-            'status' => 'running',
+            'row_counts_json' => [
+                'processed' => 0,
+                'created' => 0,
+                'updated' => 0,
+                'errors' => 0,
+            ],
             'started_at' => Carbon::now(),
         ]);
 
@@ -68,9 +73,13 @@ class DataNormalizeCommand extends Command
         if ($totalCount === 0) {
             $this->info('No unprocessed events found');
             $run->update([
-                'status' => 'completed',
-                'completed_at' => Carbon::now(),
-                'rows_processed' => 0,
+                'finished_at' => Carbon::now(),
+                'row_counts_json' => [
+                    'processed' => 0,
+                    'created' => 0,
+                    'updated' => 0,
+                    'errors' => 0,
+                ],
             ]);
 
             return self::SUCCESS;
@@ -115,12 +124,17 @@ class DataNormalizeCommand extends Command
 
         // Update run record
         $run->update([
-            'status' => $stats['errors'] > 0 ? 'failed' : 'completed',
-            'completed_at' => Carbon::now(),
-            'rows_processed' => $stats['processed'],
-            'rows_inserted' => $stats['created'],
-            'rows_updated' => $stats['updated'],
-            'errors' => $stats['errors'],
+            'finished_at' => Carbon::now(),
+            'row_counts_json' => [
+                'processed' => $stats['processed'],
+                'created' => $stats['created'],
+                'updated' => $stats['updated'],
+                'errors' => $stats['errors'],
+            ],
+            'error_json' => $stats['errors'] > 0 ? [
+                'error_count' => $stats['errors'],
+                'message' => 'Some events failed to normalize',
+            ] : null,
         ]);
 
         // Display summary

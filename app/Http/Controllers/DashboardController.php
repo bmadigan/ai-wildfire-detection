@@ -10,6 +10,8 @@ use App\Models\EventIdx;
 use App\Models\EventRaw;
 use App\Models\Run;
 use App\Models\Vector;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Artisan;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,5 +47,20 @@ class DashboardController extends Controller
             'recentAlerts' => $recentAlerts,
             'activeAssets' => $activeAssets,
         ]);
+    }
+
+    public function runDemo(): RedirectResponse
+    {
+        try {
+            Artisan::call('demo:run');
+
+            return redirect()
+                ->route('dashboard')
+                ->with('success', 'Demo started successfully! The event pipeline is now processing.');
+        } catch (\Exception $e) {
+            return redirect()
+                ->route('dashboard')
+                ->with('error', 'Failed to run demo: '.$e->getMessage());
+        }
     }
 }

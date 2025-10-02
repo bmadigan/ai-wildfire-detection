@@ -38,6 +38,18 @@ class EventIdx extends Model
     public $incrementing = false;
 
     /**
+     * The attributes that are mass assignable.
+     */
+    protected $fillable = [
+        'id',
+        'quality_bucket',
+        'geohash5',
+        'text_explainer',
+        'distance_cache_json',
+        'indexed_at',
+    ];
+
+    /**
      * Get the raw event this belongs to.
      */
     public function eventRaw(): BelongsTo

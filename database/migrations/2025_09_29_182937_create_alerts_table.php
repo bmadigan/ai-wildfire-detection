@@ -24,20 +24,20 @@ return new class extends Migration
                 ->comment('Alert severity: low/medium/high');
             $table->float('distance_km')->comment('Distance from asset to fire detection (km)');
 
-            // LLM-generated content
-            $table->text('explanation_text')->comment('LLM-generated narrative explanation');
+            // Alert content
+            $table->text('explanation_text')->comment('Alert narrative explanation');
             $table->json('citations_json')->comment('Array of citation objects referencing source events');
             $table->json('structured_json')->comment('Structured data: when/where/actions');
+            $table->float('groundedness_score')->nullable()->comment('Groundedness validation score (0-1)');
 
             // Email delivery tracking
-            $table->enum('email_status', ['queued', 'sent', 'failed'])
-                ->default('queued')
-                ->index()
-                ->comment('Email delivery status');
+            $table->timestamp('sent_at')->nullable()->comment('When alert email was sent');
+            $table->text('send_error')->nullable()->comment('Error message if email failed to send');
 
-            // LLM metrics
-            $table->integer('token_usage')->comment('Total tokens used (prompt + completion)');
-            $table->integer('latency_ms')->comment('LLM response latency in milliseconds');
+            // Processing metrics
+            $table->integer('tokens_in')->default(0)->comment('Input tokens used');
+            $table->integer('tokens_out')->default(0)->comment('Output tokens used');
+            $table->integer('llm_latency_ms')->default(0)->comment('Processing latency in milliseconds');
 
             // Timestamp
             $table->timestamp('created_at')->useCurrent();

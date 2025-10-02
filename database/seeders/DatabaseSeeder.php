@@ -19,5 +19,10 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        // Seed Canadian assets to match real NASA FIRMS fire data locations
+        $this->call([
+            CanadianAssetSeeder::class,
+        ]);
     }
 }

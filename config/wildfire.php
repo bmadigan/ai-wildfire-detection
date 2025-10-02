@@ -58,33 +58,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | LLM Provider Settings
+    | Python AI Service Settings
     |--------------------------------------------------------------------------
     |
-    | Configuration for Amazon Bedrock LLM integration.
+    | Configuration for local Python AI operations (embeddings, etc.).
     |
     */
 
-    'llm' => [
-        'provider' => env('WILDFIRE_LLM_PROVIDER', 'bedrock'),
-        'model' => env('WILDFIRE_LLM_MODEL', 'anthropic.claude-3-sonnet-20240229-v1:0'),
-        'temperature' => env('WILDFIRE_LLM_TEMPERATURE', 0.3),
-        'max_tokens' => env('WILDFIRE_LLM_MAX_TOKENS', 1000),
+    'python' => [
+        'path' => env('PYTHON_PATH', 'python3'),
+        'timeout' => env('PYTHON_TIMEOUT', 30),
     ],
 
     /*
     |--------------------------------------------------------------------------
-    | Embedding Provider Settings
+    | Embedding Settings
     |--------------------------------------------------------------------------
     |
-    | Configuration for text embedding generation.
+    | Configuration for text embedding generation using local models.
     |
     */
 
     'embedding' => [
-        'provider' => env('WILDFIRE_EMBEDDING_PROVIDER', 'bedrock'),
-        'model' => env('WILDFIRE_EMBEDDING_MODEL', 'amazon.titan-embed-text-v1'),
-        'dimensions' => env('WILDFIRE_EMBEDDING_DIMENSIONS', 1536),
+        'model' => env('WILDFIRE_EMBEDDING_MODEL', 'all-MiniLM-L6-v2'),
+        'dimensions' => env('WILDFIRE_EMBEDDING_DIMENSIONS', 384),
     ],
 
     /*
@@ -99,7 +96,7 @@ return [
     'ingestion' => [
         'data_directory' => env('WILDFIRE_DATA_DIR', storage_path('app/firms')),
         'batch_size' => env('WILDFIRE_BATCH_SIZE', 1000),
-        'checkpoint_interval' => env('WILDFIRE_CHECKPOINT_INTERVAL', 5000),
+        'checkpoint_interval' => env('WILDFIRE_CHECKPOINT_INTERVAL', 10000),
     ],
 
     /*

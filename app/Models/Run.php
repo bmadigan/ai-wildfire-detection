@@ -35,14 +35,13 @@ class Run extends Model
     protected $fillable = [
         'command',
         'params_json',
-        'status',
         'started_at',
-        'completed_at',
-        'rows_processed',
-        'rows_inserted',
-        'rows_updated',
-        'errors',
-        'metrics_json',
+        'finished_at',
+        'row_counts_json',
+        'error_json',
+        'cost_usd_est',
+        'latency_ms_p50',
+        'latency_ms_p95',
     ];
 
     /**
@@ -54,13 +53,13 @@ class Run extends Model
     {
         return [
             'params_json' => 'array',
-            'metrics_json' => 'array',
+            'row_counts_json' => 'array',
+            'error_json' => 'array',
             'started_at' => 'datetime',
-            'completed_at' => 'datetime',
-            'rows_processed' => 'integer',
-            'rows_inserted' => 'integer',
-            'rows_updated' => 'integer',
-            'errors' => 'integer',
+            'finished_at' => 'datetime',
+            'cost_usd_est' => 'decimal:4',
+            'latency_ms_p50' => 'integer',
+            'latency_ms_p95' => 'integer',
         ];
     }
 }

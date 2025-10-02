@@ -1,4 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
+import InfoBox from '@/Components/InfoBox';
 import { Head } from '@inertiajs/react';
 
 interface AlertsIndexProps {
@@ -75,6 +76,16 @@ export default function AlertsIndex({ alerts, filters }: AlertsIndexProps) {
                         )}
                     </tbody>
                 </table>
+            </div>
+
+            {/* Info Box */}
+            <div className="mt-8">
+                <InfoBox>
+                    <p className="font-medium text-gray-900 mb-1">About This Page</p>
+                    <p>
+                        This page lists all generated wildfire alerts for monitored assets. Alerts are automatically created when fire detections occur within the configured radius of an asset. Each alert has a severity classification (high/med/low) based on multiple factors including distance from the asset, fire radiative power (FRP), confidence level, and asset category. Alerts include template-based narratives with RAG context from similar historical fire events, groundedness validation with citations, and tracking of email delivery status. Run <code className="bg-gray-100 px-1 rounded">php artisan alerts:run</code> or use the Demo button to generate alerts.
+                    </p>
+                </InfoBox>
             </div>
         </AppLayout>
     );

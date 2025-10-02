@@ -44,8 +44,10 @@ class EventRaw extends Model
             'misc_json' => 'array',
             'acq_timestamp' => 'datetime',
             'ingested_at' => 'datetime',
-            'lat' => 'decimal:7',
-            'lon' => 'decimal:7',
+            'lat' => 'float',
+            'lon' => 'float',
+            'frp' => 'float',
+            'confidence_num' => 'integer',
         ];
     }
 }

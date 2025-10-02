@@ -44,32 +44,45 @@ class SqliteVecService
      */
     public function searchVectors(array $queryVector, int $topK = 10): array
     {
-        $packedQuery = $this->packEmbedding($queryVector);
+        try {
+            $packedQuery = $this->packEmbedding($queryVector);
 
-        // Use sqlite-vec for cosine similarity search
-        // Note: The actual SQL syntax depends on the sqlite-vec extension API
-        // This is a placeholder implementation that may need adjustment
-        $results = DB::select('
-            SELECT
-                v.id,
-                v.source_event_id,
-                v.source_text,
-                v.meta_json,
-                vec_distance_cosine(v.embedding, ?) as distance
-            FROM vectors v
-            ORDER BY distance ASC
-            LIMIT ?
-        ', [$packedQuery, $topK]);
+            // Use sqlite-vec for cosine similarity search
+            // Note: The actual SQL syntax depends on the sqlite-vec extension API
+            // This is a placeholder implementation that may need adjustment
+            $results = DB::select('
+                SELECT
+                    v.id,
+                    v.source_event_id,
+                    v.source_text,
+                    v.meta_json,
+                    vec_distance_cosine(v.embedding, ?) as distance
+                FROM vectors v
+                ORDER BY distance ASC
+                LIMIT ?
+            ', [$packedQuery, $topK]);
 
-        return array_map(function ($row) {
-            return [
-                'id' => $row->id,
-                'source_event_id' => $row->source_event_id,
-                'source_text' => $row->source_text,
-                'similarity' => 1.0 - $row->distance, // Convert distance to similarity
-                'metadata' => json_decode($row->meta_json, true),
-            ];
-        }, $results);
+            return array_map(function ($row) {
+                return [
+                    'id' => $row->id,
+                    'source_event_id' => $row->source_event_id,
+                    'source_text' => $row->source_text,
+                    'similarity' => 1.0 - $row->distance, // Convert distance to similarity
+                    'metadata' => json_decode($row->meta_json, true),
+                ];
+            }, $results);
+        } catch (\Exception $e) {
+            // Fallback: sqlite-vec extension not available
+            // Return empty results - alerts will generate without RAG context
+            if (str_contains($e->getMessage(), 'vec_distance_cosine') || str_contains($e->getMessage(), 'not authorized')) {
+                \Log::debug('Vector similarity search skipped (sqlite-vec not available), continuing without RAG context');
+
+                return [];
+            }
+
+            // Re-throw other exceptions
+            throw $e;
+        }
     }
 
     /**

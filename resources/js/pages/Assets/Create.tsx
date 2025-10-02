@@ -1,4 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
+import InfoBox from '@/Components/InfoBox';
 import { Head, Link, useForm } from '@inertiajs/react';
 
 export default function AssetCreate() {
@@ -40,7 +41,7 @@ export default function AssetCreate() {
                                 id="name"
                                 value={data.name}
                                 onChange={(e) => setData('name', e.target.value)}
-                                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                             />
                             {errors.name && <p className="mt-2 text-sm text-red-600">{errors.name}</p>}
                         </div>
@@ -53,7 +54,7 @@ export default function AssetCreate() {
                                 id="category"
                                 value={data.category}
                                 onChange={(e) => setData('category', e.target.value)}
-                                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                             >
                                 <option value="park">Park</option>
                                 <option value="substation">Substation</option>
@@ -73,7 +74,7 @@ export default function AssetCreate() {
                                 id="lat"
                                 value={data.lat}
                                 onChange={(e) => setData('lat', e.target.value)}
-                                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                             />
                             {errors.lat && <p className="mt-2 text-sm text-red-600">{errors.lat}</p>}
                         </div>
@@ -88,7 +89,7 @@ export default function AssetCreate() {
                                 id="lon"
                                 value={data.lon}
                                 onChange={(e) => setData('lon', e.target.value)}
-                                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                             />
                             {errors.lon && <p className="mt-2 text-sm text-red-600">{errors.lon}</p>}
                         </div>
@@ -103,7 +104,7 @@ export default function AssetCreate() {
                                 id="radius_km_default"
                                 value={data.radius_km_default}
                                 onChange={(e) => setData('radius_km_default', e.target.value)}
-                                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                             />
                             {errors.radius_km_default && <p className="mt-2 text-sm text-red-600">{errors.radius_km_default}</p>}
                         </div>
@@ -117,7 +118,7 @@ export default function AssetCreate() {
                                 id="contact_email"
                                 value={data.contact_email}
                                 onChange={(e) => setData('contact_email', e.target.value)}
-                                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                             />
                             {errors.contact_email && <p className="mt-2 text-sm text-red-600">{errors.contact_email}</p>}
                         </div>
@@ -154,6 +155,16 @@ export default function AssetCreate() {
                         </button>
                     </div>
                 </form>
+            </div>
+
+            {/* Info Box */}
+            <div className="mt-8">
+                <InfoBox>
+                    <p className="font-medium text-gray-900 mb-1">About This Page</p>
+                    <p>
+                        Use this form to add a new asset to the wildfire monitoring system. Enter the asset name, geographic coordinates (latitude and longitude in decimal degrees), and select the category (park, substation, depot, or other). The monitoring radius (in kilometers) determines how far from this asset a fire detection can be and still trigger an alert - larger radii provide earlier warning but may generate more alerts. The contact email will receive alert notifications when fires are detected within range. Use the Active checkbox to enable or disable alert generation for this asset. After creation, the system will automatically check for fire detections within the specified radius and generate alerts as needed.
+                    </p>
+                </InfoBox>
             </div>
         </AppLayout>
     );

@@ -33,7 +33,8 @@ class Asset extends Model
         'category',
         'lat',
         'lon',
-        'radius_km',
+        'radius_km_default',
+        'contact_email',
         'policy_json',
         'active',
     ];
@@ -56,9 +57,9 @@ class Asset extends Model
         return [
             'policy_json' => 'array',
             'active' => 'boolean',
-            'lat' => 'decimal:7',
-            'lon' => 'decimal:7',
-            'radius_km' => 'decimal:2',
+            'lat' => 'float',
+            'lon' => 'float',
+            'radius_km_default' => 'float',
         ];
     }
 }
